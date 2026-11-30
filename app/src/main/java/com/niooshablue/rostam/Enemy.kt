@@ -14,6 +14,8 @@ class Enemy(
     val h = if (type == 0) 84f else 56f
     var alive = true
         private set
+    var facing = 1
+        private set
     private var dir = 1
     private val speed = if (type == 0) 110f else 150f
     private val baseY = y
@@ -35,6 +37,7 @@ class Enemy(
             x = patrolRight - w
             dir = -1
         }
+        facing = dir
         if (type == 1) y = baseY + sin(animTime * 2.5f) * 40f
     }
 

@@ -1,7 +1,6 @@
 package com.niooshablue.rostam
 
 import android.content.Context
-import android.graphics.Canvas
 import android.graphics.RectF
 
 class GameManager(context: Context) {
@@ -9,10 +8,10 @@ class GameManager(context: Context) {
 
     private val save = SaveSystem(context)
     private val audio = AudioManager()
-    private val camera = CameraController()
-    private val input = InputController()
     private val ui = UIManager()
-    private val player = Player()
+    val camera = CameraController()
+    val input = InputController()
+    val player = Player()
 
     var level = LevelManager(1)
         private set
@@ -44,7 +43,6 @@ class GameManager(context: Context) {
 
     fun update(dt: Float, w: Int, h: Int) {
         computeTransform(w, h)
-        Art.time += dt
         if (state == State.PLAYING) {
             elapsed += dt
             level.update(dt)
@@ -55,29 +53,6 @@ class GameManager(context: Context) {
             checkEnemies()
             if (state == State.PLAYING && RectF.intersects(player.rect, level.goal)) levelComplete()
         }
-    }
-
-    fun render(c: Canvas, w: Int, h: Int) {
-        computeTransform(w, h)
-        c.save()
-        c.translate(viewOffX, viewOffY)
-        c.scale(viewScale, viewScale)
-        c.clipRect(0f, 0f, 1280f, 720f)
-        Art.drawBackground(c, camera.x)
-        c.save()
-        c.translate(-camera.x, 0f)
-        Art.drawWorld(c, level)
-        for (col in level.collectibles) Art.drawCollectible(c, col)
-        for (e in level.enemies) Art.drawEnemy(c, e)
-        Art.drawRostam(c, player)
-        c.restore()
-        if (state == State.MENU) {
-            ui.drawMenu(c, this)
-        } else {
-            ui.drawHud(c, this)
-            if (state == State.PLAYING) ui.drawTouchButtons(c, input) else ui.drawOverlay(c, this)
-        }
-        c.restore()
     }
 
     fun touchDown(id: Int, x: Float, y: Float) {

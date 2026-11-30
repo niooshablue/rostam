@@ -24,6 +24,8 @@ class Player {
         private set
     var groundPlatform: Platform? = null
         private set
+    var lastGroundY = 660f
+        private set
 
     private var jumpsLeft = 1
     private var coyoteTimer = 0f
@@ -46,6 +48,7 @@ class Player {
         animTime = 0f
         state = "idle"
         groundPlatform = null
+        lastGroundY = 660f
     }
 
     fun respawn(px: Float, py: Float) {
@@ -124,6 +127,7 @@ class Player {
                     vy = 0f
                     onGround = true
                     groundPlatform = pl
+                    lastGroundY = r.top
                 }
             }
         }

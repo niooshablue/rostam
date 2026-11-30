@@ -4,30 +4,39 @@ import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
 
 class MainActivity : Activity() {
-    private lateinit var gameView: GameView
+    private lateinit var game: GameManager
+    private lateinit var glView: GLGameView
+    private lateinit var overlay: OverlayView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        gameView = GameView(this)
-        setContentView(gameView)
+        game = GameManager(this)
+        overlay = OverlayView(this, game)
+        glView = GLGameView(this, game, overlay)
+        val frame = FrameLayout(this)
+        frame.addView(glView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        frame.addView(overlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setContentView(frame)
     }
 
     override fun onResume() {
         super.onResume()
-        gameView.ensureRunning()
+        glView.onResume()
     }
 
     override fun onPause() {
         super.onPause()
-        gameView.autoPause()
+        game.autoPause()
+        glView.onPause()
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (!gameView.handleBack()) super.onBackPressed()
+        if (!game.onBack()) super.onBackPressed()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
