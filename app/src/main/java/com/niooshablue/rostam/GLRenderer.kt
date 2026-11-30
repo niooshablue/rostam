@@ -53,6 +53,26 @@ class GLRenderer(private val game: GameManager, private val overlay: OverlayView
     private var skylineTex = 0
     private var arcadeTex = 0
 
+    var brickTex = 0
+    var grassTex = 0
+    var waterTex = 0
+    var flagOffTex = 0
+    var flagOnTex = 0
+    var goalTex = 0
+    lateinit var rostamIdleTex: List<Int>
+    lateinit var rostamRunTex: List<Int>
+    lateinit var rostamAttackTex: List<Int>
+    lateinit var rostamCheerTex: List<Int>
+    var rostamJumpTex = 0
+    var rostamFallTex = 0
+    var rostamHurtTex = 0
+    lateinit var divTex: List<Int>
+    lateinit var flyerTex: List<Int>
+    lateinit var coinTex: List<Int>
+    var jewelTex = 0
+
+    private var camNow = 0f
+
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0.55f, 0.78f, 0.92f, 1f)
         buildPrograms()
@@ -67,6 +87,24 @@ class GLRenderer(private val game: GameManager, private val overlay: OverlayView
         skyTex = loadTexture(Art.skyBitmap(), false)
         skylineTex = loadTexture(Art.skylineBitmap(), true)
         arcadeTex = loadTexture(Art.arcadeBitmap(), true)
+        Sprites.init()
+        brickTex = loadTexture(Sprites.brickTex, true)
+        grassTex = loadTexture(Sprites.grassTex, true)
+        waterTex = loadTexture(Sprites.waterTex, true)
+        flagOffTex = loadTexture(Sprites.flagOffTex, false)
+        flagOnTex = loadTexture(Sprites.flagOnTex, false)
+        goalTex = loadTexture(Sprites.goalTex, false)
+        rostamIdleTex = Sprites.rostamIdle.map { loadTexture(it, false) }
+        rostamRunTex = Sprites.rostamRun.map { loadTexture(it, false) }
+        rostamAttackTex = Sprites.rostamAttack.map { loadTexture(it, false) }
+        rostamCheerTex = Sprites.rostamCheer.map { loadTexture(it, false) }
+        rostamJumpTex = loadTexture(Sprites.rostamJump, false)
+        rostamFallTex = loadTexture(Sprites.rostamFall, false)
+        rostamHurtTex = loadTexture(Sprites.rostamHurt, false)
+        divTex = Sprites.divFrames.map { loadTexture(it, false) }
+        flyerTex = Sprites.flyerFrames.map { loadTexture(it, false) }
+        coinTex = Sprites.coinFrames.map { loadTexture(it, false) }
+        jewelTex = loadTexture(Sprites.jewelTex, false)
     }
 
     override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) {
@@ -122,29 +160,42 @@ class GLRenderer(private val game: GameManager, private val overlay: OverlayView
         val eye = floatArrayOf(640f, 360f, 1000f)
         GLES20.glUniform3fv(eyeU, 1, eye, 0)
 
-        drawPlatforms(camX)
-        Models.drawShadowFor(this, game, camX)
-        for (cp in game.level.checkpoints) Models.drawCheckpoint(this, cp, camX, time)
-        Models.drawGoal(this, game.level, camX, time)
-        for (col in game.level.collectibles) Models.drawCollectible(this, col, camX, time)
-        for (e in game.level.enemies) {
-            if (e.type == 0) Models.drawDiv(this, e, camX, time) else Models.drawFlyer(this, e, camX, time)
-        }
-        Models.drawRostam(this, game.player, camX, time)
-        Models.drawWater(this, game.level, camX, time)
-
-        GLES20.glDepthMask(true)
+        camNow = camX
+        Models.drawScene(this, game, camX, time)
     }
 
-    private fun drawPlatforms(camX: Float) {
-        for (pl in game.level.platforms) {
-            if (pl.x + pl.w < camX - 200f || pl.x > camX + 1480f) continue
-            val depth = if (pl.h > 100f) 150f else 60f
-            val m = Models.trsPublic(pl.x + pl.w / 2f - camX, 720f - (pl.y + pl.h / 2f), -20f - depth / 2f, 0f, 0f, 0f, pl.w, pl.h, depth)
-            draw(boxMesh, m, if (pl.h > 100f) floatArrayOf(0.82f, 0.66f, 0.46f) else floatArrayOf(0.85f, 0.70f, 0.50f))
-            val top = Models.trsPublic(pl.x + pl.w / 2f - camX, 720f - (pl.y + 3f), -20f - depth / 2f, 0f, 0f, 0f, pl.w, 6f, depth + 4f)
-            draw(boxMesh, top, floatArrayOf(0.93f, 0.85f, 0.66f))
-        }
+    fun drawSprite(tex: Int, cx: Float, bottomY: Float, w: Float, h: Float, flipX: Boolean, alpha: Float, z: Float) {
+        GLES20.glUseProgram(texProgram)
+        GLES20.glUniformMatrix4fv(tVpU, 1, false, vp, 0)
+        val m = FloatArray(16)
+        Matrix.setIdentityM(m, 0)
+        Matrix.translateM(m, 0, cx - camNow - w / 2f, 720f - bottomY - h, z)
+        Matrix.scaleM(m, 0, w, h, 1f)
+        GLES20.glUniformMatrix4fv(tModelU, 1, false, m, 0)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+        GLES20.glUniform1i(tTexU, 0)
+        GLES20.glUniform1f(tAlphaU, alpha)
+        GLES20.glUniform2f(tUvOffU, 0f, 1f)
+        GLES20.glUniform2f(tUvScaleU, if (flipX) -1f else 1f, -1f)
+        quadMesh.draw(tPosA, tUvA)
+    }
+
+    fun drawSpriteTiled(tex: Int, x: Float, y: Float, w: Float, h: Float, camX: Float, sX: Float, sY: Float, uvOffX: Float, z: Float, alpha: Float = 1f) {
+        GLES20.glUseProgram(texProgram)
+        GLES20.glUniformMatrix4fv(tVpU, 1, false, vp, 0)
+        val m = FloatArray(16)
+        Matrix.setIdentityM(m, 0)
+        Matrix.translateM(m, 0, x - camX, 720f - y - h, z)
+        Matrix.scaleM(m, 0, w, h, 1f)
+        GLES20.glUniformMatrix4fv(tModelU, 1, false, m, 0)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+        GLES20.glUniform1i(tTexU, 0)
+        GLES20.glUniform1f(tAlphaU, alpha)
+        GLES20.glUniform2f(tUvOffU, uvOffX, 1f)
+        GLES20.glUniform2f(tUvScaleU, sX, -sY)
+        quadMesh.draw(tPosA, tUvA)
     }
 
     private fun drawBackground(camX: Float) {
