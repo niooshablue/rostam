@@ -27,7 +27,8 @@ class Player {
 
     private var jumpsLeft = 1
     private var coyoteTimer = 0f
-    private var attackTimer = 0f
+    var attackTimer = 0f
+        private set
     private var attackCooldown = 0f
 
     fun reset(px: Float, py: Float) {
