@@ -374,14 +374,14 @@ object Models {
     fun trsPublic(tx: Float, ty: Float, tz: Float, rz: Float, ry: Float, rx: Float, sx: Float, sy: Float, sz: Float): FloatArray =
         trs(tx, ty, tz, rz, ry, rx, sx, sy, sz)
 
-    fun drawShadowFor(game: GameManager, camX: Float) {
+    fun drawShadowFor(r: GLRenderer, game: GameManager, camX: Float) {
         val pl = game.player
         val air = (pl.lastGroundY - (pl.y + pl.h)).coerceAtLeast(0f)
         val shrink = 1f - (air / 300f).coerceAtMost(0.5f)
-        drawShadow(this, pl.x + pl.w / 2f, pl.lastGroundY, 30f * shrink, 16f * shrink, 0.22f, camX)
+        drawShadow(r, pl.x + pl.w / 2f, pl.lastGroundY, 30f * shrink, 16f * shrink, 0.22f, camX)
         for (e in game.level.enemies) {
             if (!e.alive || e.type != 0) continue
-            drawShadow(this, e.x + e.w / 2f, e.y + e.h, 26f, 14f, 0.20f, camX)
+            drawShadow(r, e.x + e.w / 2f, e.y + e.h, 26f, 14f, 0.20f, camX)
         }
     }
 }

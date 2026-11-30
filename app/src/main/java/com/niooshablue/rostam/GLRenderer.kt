@@ -1,11 +1,10 @@
 package com.niooshablue.rostam
 
 import android.graphics.Bitmap
-import android.opengl.EGLConfig
-import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.opengl.Matrix
+import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 class GLRenderer(private val game: GameManager, private val overlay: OverlayView) : GLSurfaceView.Renderer {
@@ -123,7 +122,7 @@ class GLRenderer(private val game: GameManager, private val overlay: OverlayView
         GLES20.glUniform3fv(eyeU, 1, eye, 0)
 
         drawPlatforms(camX)
-        Models.drawShadowFor(game, camX)
+        Models.drawShadowFor(this, game, camX)
         for (cp in game.level.checkpoints) Models.drawCheckpoint(this, cp, camX, time)
         Models.drawGoal(this, game.level, camX, time)
         for (col in game.level.collectibles) Models.drawCollectible(this, col, camX, time)
